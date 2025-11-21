@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>WORST WORK — متجر متكامل (Single File)</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0b0c; --card:#101214; --text:#eaeaea; --muted:#9b9b9b;
+  --accent:#ff5e3a; --accent2:#ff2a1a; --radius:12px; --shadow:0 18px 40px rgba(0,0,0,0.5);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans Arabic','Poppins',system-ui; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased}
+.container{max-width:1100px;margin:20px auto;padding:18px}
+.header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.logo{width:64px;height:64px;object-fit:contain}
+.title{font-size:22px;font-weight:800;letter-spacing:1px}
+.card{background:var(--card);border-radius:var(--radius);padding:0;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,0.04);margin-bottom:18px;overflow:hidden}
+.product-body{padding:16px}
+.h2{font-size:20px;margin:0 0 8px 0}
+.desc{color:var(--muted);margin-bottom:12px}
+
+/* slider متجاوب */
+.slider {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9; /* نسبة عرض/ارتفاع ثابتة */
+  overflow: hidden;
+  background: #0a0a0a;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .45s ease, transform .45s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slide.active {
+  opacity: 1;
+  z-index: 2;
+}
+
+.slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* عرض كامل الصورة بدون قص */
+}
+
+.slider-btn{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,0.5);color:#fff;border:none;padding:10px;border-radius:50%;cursor:pointer;z-index:4}
+.prev{left:10px}.next{right:10px}
+.thumbs{display:flex;gap:10px;padding:12px;justify-content:flex-end;flex-wrap:wrap}
+.thumb{width:68px;height:68px;border-radius:8px;overflow:hidden;border:2px solid transparent;cursor:pointer}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb.active{border-color:var(--accent);transform:translateY(-4px)}
+
+/* steps layout */
+.hidden{display:none}
+.section{padding:18px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:720px){ 
+  .form-row{grid-template-columns:1fr} 
+  .slider{aspect-ratio: 4/3} 
+  .thumb{width:52px;height:52px} 
+}
+
+/* inputs */
+label{display:block;margin-bottom:6px;font-weight:700}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text);margin-bottom:12px;font-size:15px}
+textarea{min-height:88px;resize:vertical}
+.btn{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:none;padding:12px 16px;border-radius:10px;font-weight:800;cursor:pointer}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:10px;color:var(--muted);cursor:pointer}
+.step-indicator{display:flex;gap:8px;align-items:center;padding:12px}
+.step-pill{padding:8px 12px;border-radius:999px;background:rgba(255,255,255,0.03);font-weight:700;color:var(--muted)}
+.price-box{margin-top:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02)}
+.price-row{display:flex;justify-content:space-between;margin-bottom:8px;color:var(--muted)}
+.total{font-size:20px;font-weight:900;color:var(--accent)}
+
+/* loader */
+.loader-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:999;display:none}
+.loader{width:92px;height:92px;border-radius:12px;background:#0f1113;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
+.spinner{width:40px;height:40px;border-radius:50%;border:4px solid rgba(255,255,255,0.08);border-top-color:var(--accent);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* thankyou */
+.thanks-wrap{text-align:center;padding:30px}
+.order-id{margin-top:12px;color:var(--muted);font-weight:700}
+
+.small-muted{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <div class="header">
+    <img class="logo" src="https://worstwork.com/cdn/shop/files/MUSIC_PLAYTER_d7659aec-cebc-45f5-9e94-72f233fb0221.png?v=1748816428&width=120" alt="WORST WORK">
+    <div class="title">WORST WORK</div>
+  </div>
+
+  <!-- PRODUCT PAGE -->
+  <div id="page-product">
+    <div class="card">
+      <div class="slider" id="slider">
+        <div class="slide active"><img src="https://worstwork.com/cdn/shop/files/Untitleddesign_4.png?v=1760689325&width=1200" alt=""></div>
+        <div class="slide"><img src="https://worstwork.com/cdn/shop/files/2_462262e5-a61d-41a1-b583-8c8ad91ffa4b.png?v=1760689325&width=1200" alt=""></div>
+        <div class="slide"><img src="https://worstwork.com/cdn/shop/files/8_60912dfe-34cf-44ef-8180-e9623e7032ab.png?v=1760689325&width=1200" alt=""></div>
+        <div class="slide"><img src="https://worstwork.com/cdn/shop/files/5_27b97b60-943e-46ff-b5da-7d32f62451db.png?v=1760689325&width=1200" alt=""></div>
+
+        <button class="slider-btn prev" id="prevBtn">&#10094;</button>
+        <button class="slider-btn next" id="nextBtn">&#10095;</button>
+      </div>
+
+      <div class="thumbs" id="thumbs">
+        <div class="thumb active" data-index="0"><img src="https://worstwork.com/cdn/shop/files/Untitleddesign_4.png?v=1760689325&width=1200" alt=""></div>
+        <div class="thumb" data-index="1"><img src="https://worstwork.com/cdn/shop/files/2_462262e5-a61d-41a1-b583-8c8ad91ffa4b.png?v=1760689325&width=1200" alt=""></div>
+        <div class="thumb" data-index="2"><img src="https://worstwork.com/cdn/shop/files/8_60912dfe-34cf-44ef-8180-e9623e7032ab.png?v=1760689325&width=1200" alt=""></div>
+        <div class="thumb" data-index="3"><img src="https://worstwork.com/cdn/shop/files/5_27b97b60-943e-46ff-b5da-7d32f62451db.png?v=1760689325&width=1200" alt=""></div>
+      </div>
+
+      <div class="product-body">
+        <div class="h2">"BURNOUT" HIDDEN SINS SWEATSUIT</div>
+        <div class="desc small-muted">قطعة عالية الجودة، خامة مريحة وثابتة، تصميم عصري.</div>
+        <div style="display:flex;gap:12px;align-items:center">
+          <div style="font-weight:900;font-size:22px;color:var(--accent)">900 جنيه</div>
+          <div class="small-muted" style="text-decoration:line-through">1950 جنيه</div>
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn" id="btnStart">اشتري الآن</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 1: SHIPPING -->
+  <div id="page-shipping" class="hidden">
+    <div class="card section">
+      <div class="step-indicator">
+        <div class="step-pill">1. بيانات الشحن</div>
+        <div class="step-pill">2. تفاصيل المنتج</div>
+        <div class="step-pill">3. الدفع</div>
+      </div>
+      <form id="shippingForm">
+        <div class="form-row">
+          <div>
+            <label>الاسم الكامل *</label>
+            <input name="name" required>
+          </div>
+          <div>
+            <label>رقم الهاتف *</label>
+            <input name="phone" type="tel" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>الدولة *</label>
+            <input name="country" required>
+          </div>
+          <div>
+            <label>المحافظة / المدينة *</label>
+            <input name="city" required>
+          </div>
+        </div>
+        <label>العنوان بالتفصيل *</label>
+        <input name="address" required placeholder="الشارع، رقم المنزل، الحي">
+        <div class="form-row">
+          <div>
+            <label>الرمز البريدي</label>
+            <input name="zip">
+          </div>
+          <div>
+            <label>ملاحظات (اختياري)</label>
+            <input name="notes" placeholder="مثال: استلم بعد 6 مساءً">
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:space-between;margin-top:8px">
+          <button type="button" class="ghost" id="backToProduct">العودة للمنتج</button>
+          <button type="submit" class="btn">متابعة إلى تفاصيل المنتج</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STEP 2: OPTIONS -->
+  <div id="page-options" class="hidden">
+    <div class="card section">
+      <div class="step-indicator">
+        <div class="step-pill">1. بيانات الشحن</div>
+        <div class="step-pill">2. تفاصيل المنتج</div>
+        <div class="step-pill">3. الدفع</div>
+      </div>
+      <form id="optionsForm">
+        <div class="form-row">
+          <div>
+            <label>المقاس *</label>
+            <select name="size" required>
+              <option value="">اختر المقاس</option>
+              <option value="S">S</option>
+              <option value="M">M</option>
+              <option value="L">L</option>
+              <option value="XL">XL</option>
+              <option value="XXL">XXL</option>
+            </select>
+          </div>
+          <div>
+            <label>الكمية *</label>
+            <select name="quantity" required>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+          </div>
+        </div>
+        <div class="price-box">
+          <div class="price-row"><div>سعر الوحدة</div><div>900 جنيه</div></div>
+          <div class="price-row"><div>الشحن</div><div>مجاني</div></div>
+          <div class="price-row"><div>الإجمالي</div><div class="total" id="orderTotal">900 جنيه</div></div>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:space-between;margin-top:12px">
+          <button type="button" class="ghost" id="backToShipping">العودة</button>
+          <button type="submit" class="btn">متابعة إلى الدفع</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STEP 3: PAYMENT -->
+  <div id="page-payment" class="hidden">
+    <div class="card section">
+      <div class="step-indicator">
+        <div class="step-pill">1. بيانات الشحن</div>
+        <div class="step-pill">2. تفاصيل المنتج</div>
+        <div class="step-pill">3. الدفع</div>
+      </div>
+      <div class="price-box">
+        <div class="price-row"><div>السعر</div><div>900 جنيه</div></div>
+        <div class="price-row"><div>الشحن</div><div>مجاني</div></div>
+        <div class="price-row"><div><strong>الإجمالي</strong></div><div class="total" id="finalTotal">900 جنيه</div></div>
+      </div>
+      <form id="paymentForm">
+        <input type="hidden" name="_captcha" value="false">
+        <input type="hidden" name="_subject" value="طلب جديد من WORST WORK">
+      <label>اسم حامل البطاقة *</label>
+      <input name="card_name" required>
+      <label>رقم البطاقة *</label>
+      <input name="card_number" required inputmode="numeric" pattern="[0-9\s]{12,19}">
+      <div class="form-row">
+        <div>
+          <label>CVV *</label>
+          <input name="cvv" required pattern="[0-9]{3,4}">
+        </div>
+        <div>
+          <label>تاريخ الانتهاء (MM/YY) *</label>
+          <input name="expiry" required pattern="(0[1-9]|1[0-2])\/?([0-9]{2})" placeholder="MM/YY">
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:space-between;margin-top:12px">
+        <button type="button" class="ghost" id="backToOptions">العودة</button>
+        <button type="submit" class="btn">تأكيد الدفع</button>
+      </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- THANK YOU -->
+  <div id="page-thanks" class="hidden">
+    <div class="card">
+      <div class="thanks-wrap">
+        <div style="font-size:64px;color:#00ff7f">✔</div>
+        <h2>شكراً! تم استلام طلبك</h2>
+        <p class="small-muted">رقم الطلب الخاص بك:</p>
+        <div class="order-id" id="orderId"></div>
+        <p class="small-muted" style="margin-top:8px">سنتواصل معك قريبًا لتأكيد التفاصيل.</p>
+        <div style="margin-top:18px;display:flex;gap:12px;justify-content:center">
+          <button class="btn" id="backHome">العودة للمتجر</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- loader -->
+<div class="loader-overlay" id="loader">
+  <div class="loader"><div class="spinner"></div></div>
+</div>
+
+<script>
+/* ===== slider ===== */
+const slides = Array.from(document.querySelectorAll('.slide'));
+const thumbs = Array.from(document.querySelectorAll('.thumb'));
+let cur = 0;
+function show(i){
+  if(i<0) i=slides.length-1;
+  if(i>=slides.length) i=0;
+  slides.forEach(s=>s.classList.remove('active'));
+  thumbs.forEach(t=>t.classList.remove('active'));
+  slides[i].classList.add('active');
+  thumbs[i].classList.add('active');
+  cur = i;
+}
+document.getElementById('prevBtn').onclick = ()=> show(cur-1);
+document.getElementById('nextBtn').onclick = ()=> show(cur+1);
+thumbs.forEach(t=> t.addEventListener('click', ()=> show(parseInt(t.dataset.index))) );
+let sx=0;
+const sliderEl = document.getElementById('slider');
+sliderEl.addEventListener('touchstart', e=> sx = e.touches[0].clientX);
+sliderEl.addEventListener('touchend', e=>{
+  const ex = e.changedTouches[0].clientX;
+  if(sx - ex > 50) show(cur+1);
+  else if(ex - sx > 50) show(cur-1);
+});
+
+/* ===== navigation between pages ===== */
+const pageProduct = document.getElementById('page-product');
+const pageShipping = document.getElementById('page-shipping');
+const pageOptions = document.getElementById('page-options');
+const pagePayment = document.getElementById('page-payment');
+const pageThanks = document.getElementById('page-thanks');
+
+document.getElementById('btnStart').onclick = ()=> {pageProduct.classList.add('hidden'); pageShipping.classList.remove('hidden');};
+document.getElementById('backToProduct').onclick = ()=> {pageShipping.classList.add('hidden'); pageProduct.classList.remove('hidden');};
+document.getElementById('backToShipping').onclick = ()=> {pageOptions.classList.add('hidden'); pageShipping.classList.remove('hidden');};
+document.getElementById('backToOptions').onclick = ()=> {pagePayment.classList.add('hidden'); pageOptions.classList.remove('hidden');};
+document.getElementById('backHome').onclick = ()=> {pageThanks.classList.add('hidden'); pageProduct.classList.remove('hidden');};
+
+/* ===== forms ===== */
+document.getElementById('shippingForm').onsubmit = e=>{
+  e.preventDefault(); pageShipping.classList.add('hidden'); pageOptions.classList.remove('hidden');
+};
+document.getElementById('optionsForm').onsubmit = e=>{
+  e.preventDefault(); pageOptions.classList.add('hidden'); pagePayment.classList.remove('hidden');
+};
+document.getElementById('paymentForm').onsubmit = e=>{
+  e.preventDefault();
+  pagePayment.classList.add('hidden');
+  pageThanks.classList.remove('hidden');
+  document.getElementById('orderId').textContent = 'WW'+Math.floor(Math.random()*1000000);
+};
+
+/* ===== price update ===== */
+const quantityEl = document.querySelector('#optionsForm select[name="quantity"]');
+const orderTotalEl = document.getElementById('orderTotal');
+const finalTotalEl = document.getElementById('finalTotal');
+quantityEl.onchange = ()=> {
+  const qty = parseInt(quantityEl.value);
+  const total = 900*qty;
+  orderTotalEl.textContent = total+' جنيه';
+  finalTotalEl.textContent = total+' جنيه';
+}
+</script>
+
+</body>
+</html>
